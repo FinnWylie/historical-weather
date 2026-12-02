@@ -4,6 +4,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -12,7 +13,7 @@ import java.net.URL
 suspend fun fetchProducts(): List<Map<String, Any?>> = withContext(Dispatchers.IO) {
     var connection: HttpURLConnection? = null
     try {
-        connection = (URL("https://dummyjson.com/products").openConnection() as
+        connection = (URL("https://archive-api.open-meteo.com/v1/archive?latitude=49&longitude=-123&start_date=2026-11-14&end_date=2026-11-16&daily=precipitation_sum,temperature_2m_mean&timezone=auto").openConnection() as
                 HttpURLConnection).apply {
             requestMethod = "GET"
         }
@@ -20,30 +21,26 @@ suspend fun fetchProducts(): List<Map<String, Any?>> = withContext(Dispatchers.I
         if (connection.responseCode == HttpURLConnection.HTTP_OK) {
             val response
                     = connection.inputStream.bufferedReader().use { it.readText() }
-            val json = JSONObject(response)
-            val products = json.getJSONArray("products")
+            val historicalWeatherData = JSONObject(response)
 
             // Convert each JSONObject in the array into a Map<String, Any?>
             val resultList = mutableListOf<Map<String, Any?>>()
-            for (i in 0 until products.length()) {
-                val productObject = products.getJSONObject(i)
-                val productMap = mutableMapOf<String, Any?>()
+            val histWeatherMap = mutableMapOf<String, Any?>()
 
-                val keys = productObject.keys()
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    val raw = productObject.opt(key) // get value for that key
-                    val mapped: Any? = when (raw) {
-                        JSONObject.NULL -> null
+            val keys = historicalWeatherData.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val raw = historicalWeatherData.opt(key) // get value for that key
+                val mapped: Any? = when (raw) {
+                    JSONObject.NULL -> null
 
-                        is JSONObject, is JSONArray -> raw.toString()
-                        else -> raw
-                    }
-                    productMap[key] = mapped
+                    is JSONObject, is JSONArray -> raw.toString()
+                    else -> raw
                 }
-
-                resultList.add(productMap)
+                histWeatherMap[key] = mapped
             }
+
+                resultList.add(histWeatherMap)
 
             resultList
         } else {
