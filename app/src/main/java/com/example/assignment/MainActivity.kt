@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-import com.example.assignment.ui.screens.CurrentWeatherScreen
 import com.example.assignment.ui.screens.HistoricalWeatherScreen
 import com.example.assignment.ui.screens.SettingsScreen
 import com.example.assignment.ui.theme.AssignmentTheme
@@ -65,7 +64,6 @@ enum class Destination(
     val icon: ImageVector,
     val contentDescription: String
 ) {
-    CURRENT_WEATHER("current", "Current", Icons.Default.Cloud, "Current Weather"),
     HISTORICAL_WEATHER("historical", "Historical", Icons.Default.History, "Historical Weather"),
     SETTINGS("settings", "Settings", Icons.Default.Settings, "Settings")
 }
@@ -83,7 +81,6 @@ fun AppNavHost(
         Destination.entries.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
-                    Destination.CURRENT_WEATHER -> CurrentWeatherScreen()
                     Destination.HISTORICAL_WEATHER -> HistoricalWeatherScreen(
                         modifier = modifier
                     )
@@ -97,7 +94,7 @@ fun AppNavHost(
 @Composable
 fun BottomNavigationBar(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
-    val startDestination = Destination.CURRENT_WEATHER
+    val startDestination = Destination.HISTORICAL_WEATHER
     var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
 
     Scaffold(
