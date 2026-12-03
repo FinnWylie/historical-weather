@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -29,14 +27,22 @@ import androidx.compose.ui.unit.dp
 import com.example.assignment.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.example.assignment.database.DatabaseProvider
 import com.example.assignment.database.HistoricalWeatherData
+import com.example.assignment.database.getTodaysData
 import com.example.assignment.database.updateDatabase
+import com.github.tehras.charts.bar.BarChart
+import com.github.tehras.charts.bar.BarChartData
+import com.github.tehras.charts.bar.renderer.bar.SimpleBarDrawer
+import com.github.tehras.charts.bar.renderer.label.SimpleValueDrawer
+import com.github.tehras.charts.line.renderer.xaxis.SimpleXAxisDrawer
+import com.github.tehras.charts.line.renderer.yaxis.SimpleYAxisDrawer
+import com.github.tehras.charts.piechart.animation.simpleChartAnimation
 import kotlinx.coroutines.launch
 
 
@@ -60,7 +66,7 @@ fun HistoricalWeatherPage() {
     val context = LocalContext.current
     val db = remember { DatabaseProvider.provideDB(context) }
 
-    var historicalWeatherData by remember { mutableStateOf<List<HistoricalWeatherData>>(emptyList()) }
+    var thisDaysHistoricalWeatherData by remember { mutableStateOf<List<HistoricalWeatherData>>(emptyList()) }
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -71,10 +77,9 @@ fun HistoricalWeatherPage() {
         } catch (e: Exception) {
             error = e.message
         }
-        val data = db.historicalWeatherDataDao().getHistoricalWeatherData()
-        withContext(Dispatchers.Main) { historicalWeatherData = data }
+        val data = getTodaysData(db)
+        withContext(Dispatchers.Main) { thisDaysHistoricalWeatherData = data }
     }
-
 
     // Run reload() at startup. LaunchedEffect is for start up.
     LaunchedEffect(Unit) {
@@ -110,25 +115,26 @@ fun HistoricalWeatherPage() {
 
             Spacer(Modifier.height(16.dp))
 
-            if (historicalWeatherData.isEmpty()) {
+            if (thisDaysHistoricalWeatherData.isEmpty()) {
                 Text("(no data yet)")
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(historicalWeatherData) { histWeatherData ->
 
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(histWeatherData.date)
-                        }
-                    }
+                val precipitationSumData = mutableListOf<BarChartData.Bar>()
+
+                var counter = 0
+                while (counter < thisDaysHistoricalWeatherData.size) {
+                    val dayBarChartData : BarChartData.Bar = BarChartData.Bar(
+                        label = "",
+                        value = thisDaysHistoricalWeatherData.get(counter).precipitationSum.toFloat(),
+                        color = Color.Blue
+                    )
+                    precipitationSumData.add(dayBarChartData)
+                    counter++
                 }
+
+                BarChart(
+                    barChartData = BarChartData(precipitationSumData.toList()),
+                )
             }
         }
     }
