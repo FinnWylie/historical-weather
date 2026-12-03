@@ -1,11 +1,9 @@
 package com.example.assignment.ui.screens
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,13 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.assignment.R
-import com.example.assignment.network.fetchProducts
+import com.example.assignment.network.fetchApiHistoricalWeatherData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -45,26 +39,153 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.assignment.database.DatabaseProvider
 import com.example.assignment.database.HistoricalWeatherData
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import kotlin.math.roundToInt
 
 @Composable
 fun HistoricalWeatherScreen(modifier: Modifier = Modifier
 ) {
-    NotesApp()
+    HistoricalWeatherPage()
 }
+
+
+fun get1YearAgoDate(): String {
+    // Get current date
+    val c = Calendar.getInstance()
+
+    val day = c.get(Calendar.DAY_OF_MONTH)
+    var month = c.get(Calendar.MONTH) + 1 // months are zero indexed
+    var year = c.get(Calendar.YEAR) - 1
+
+    // Add prefix 0s if required
+    var outStr = "$year"
+
+    if (month < 10) {
+        outStr += "-0$month"
+    } else {
+        outStr += "-$month"
+    }
+
+    if (day < 10) {
+        outStr += "-0$day"
+    } else {
+        outStr += "-$day"
+    }
+
+    return outStr
+}
+
+
+fun getUserLatitude() {
+
+}
+
+fun getUserLongitude() {}
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotesApp() {
+fun HistoricalWeatherPage() {
     val context = LocalContext.current
     val db = remember { DatabaseProvider.provideDB(context) }
 
-    var notes by remember { mutableStateOf<List<HistoricalWeatherData>>(emptyList()) }
+    var historicalWeatherData by remember { mutableStateOf<List<HistoricalWeatherData>>(emptyList()) }
     val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+
+
+    suspend fun updateDatabase() {
+        var mostRecentDate = db.historicalWeatherDataDao().getMostRecentHistoricalWeatherDataDate(49.0, -123.0)
+        if (mostRecentDate == null) {
+            mostRecentDate = "1950-01-01"
+        }
+        if (mostRecentDate < get1YearAgoDate()) {
+            var newData = emptyList<Map<String, Any?>>();
+            try {
+//                newData = fetchApiHistoricalWeatherData(
+//                    49.0,
+//                    -123.0,
+//                    "2025-11-29",
+//                    get1YearAgoDate()
+//                )
+
+                newData = fetchApiHistoricalWeatherData(
+                    49.0,
+                    -123.0,
+                    mostRecentDate,
+                    get1YearAgoDate(),
+                )
+
+            } catch (e: Exception) {
+                error = e.message
+                newData = emptyList()
+            }
+
+            if (!newData.isEmpty()) {
+                var latitude : Double = newData.first()["latitude"] as Double
+                var longitude : Double = newData.first()["longitude"] as Double
+
+                latitude = latitude.roundToInt().toDouble()
+                longitude = longitude.roundToInt().toDouble()
+
+                val dailyData : MutableMap<String, Any?> = newData.first()["daily"] as MutableMap<String, Any?>
+
+                // iterate through data and update DB with each day of data
+                val dateList : MutableList<Any?> = dailyData["time"] as MutableList<Any?>
+                val temperature2mMeanList : MutableList<Any?> = dailyData["temperature_2m_mean"] as MutableList<Any?>
+                val temperature2mMaxList : MutableList<Any?> = dailyData["temperature_2m_max"] as MutableList<Any?>
+                val temperature2mMinList : MutableList<Any?> = dailyData["temperature_2m_min"] as MutableList<Any?>
+                val precipitationSumList : MutableList<Any?> = dailyData["precipitation_sum"] as MutableList<Any?>
+                val rainSumList : MutableList<Any?> = dailyData["rain_sum"] as MutableList<Any?>
+                val snowfallSumList : MutableList<Any?> = dailyData["snowfall_sum"] as MutableList<Any?>
+                val precipitationHoursList : MutableList<Any?> = dailyData["precipitation_hours"] as MutableList<Any?>
+                val windDirection10mDominantList : MutableList<Any?> = dailyData["wind_direction_10m_dominant"] as MutableList<Any?>
+                val shortwaveRadiationSumList : MutableList<Any?> = dailyData["shortwave_radiation_sum"] as MutableList<Any?>
+                val windSpeed10mMeanList : MutableList<Any?> = dailyData["wind_speed_10m_mean"] as MutableList<Any?>
+                val cloudCoverMeanList : MutableList<Any?> = dailyData["cloud_cover_mean"] as MutableList<Any?>
+
+                var counter = 0
+                while (counter < dateList.size) {
+
+                    val dayOfData = HistoricalWeatherData(
+                        latitude = latitude,
+                        longitude = longitude,
+                        date = dateList[counter] as String,
+                        temperature2mMean = temperature2mMeanList[counter] as Double,
+                        temperature2mMax = temperature2mMaxList[counter] as Double,
+                        temperature2mMin = temperature2mMinList[counter] as Double,
+                        precipitationSum = precipitationSumList[counter] as Double,
+                        rainSum = rainSumList[counter] as Double,
+                        snowfallSum = snowfallSumList[counter] as Double,
+                        precipitationHours = precipitationHoursList[counter] as Double,
+                        windDirection10mDominant = windDirection10mDominantList[counter] as Int,
+                        shortwaveRadiationSum = shortwaveRadiationSumList[counter] as Double,
+                        windSpeed10mMean = windSpeed10mMeanList[counter] as Double,
+                        cloudCoverMean = cloudCoverMeanList[counter] as Int,
+                    )
+
+                    try {
+                        db.historicalWeatherDataDao().insert(dayOfData)
+
+                    } catch (e : Exception) {
+                    }
+
+                    counter ++
+                }
+            }
+
+
+        }
+    }
+
 
     suspend fun reload() {
+        updateDatabase()
         val data = db.historicalWeatherDataDao().getHistoricalWeatherData()
-        withContext(Dispatchers.Main) { notes = data }
+        withContext(Dispatchers.Main) { historicalWeatherData = data }
     }
+
 
     // Run reload() at startup. LaunchedEffect is for start up.
     LaunchedEffect(Unit) {
@@ -89,41 +210,22 @@ fun NotesApp() {
                 Button(onClick = {
                     // Scope ties coroutine to composable. Launch starts coroutine.
                     scope.launch(Dispatchers.IO) {
-                        db.historicalWeatherDataDao().insert(HistoricalWeatherData(
-                            date = "0",
-                            latitude = 0.0,
-                            longitude = 0.0,
-                            elevation = 0.0,
-                            utcOffsetSeconds = 0,
-                            timezone = "0",
-                            timezoneAbbreviation = "0",
-                            temperature2mMean = 0.0,
-                            temperature2mMax = 0.0,
-                            temperature2mMin = 0.0,
-                            precipitationSum = 0.0,
-                            rainSum = 0.0,
-                            snowfallSum = 0.0,
-                            precipitationHours = 0.0,
-                            windDirection10mDominant = 0,
-                            shortwaveRadiationSum = 0.0,
-                            windSpeed10mMean = 0.0,
-                            cloudCoverMean = 0
-                        ))
-                        reload()
+                        updateDatabase()
+//                        reload()
                     }
-                }) { Text("Add Note") }
+                }) { Text("Update Data") }
             }
 
             Spacer(Modifier.height(16.dp))
 
-            if (notes.isEmpty()) {
-                Text("(no notes yet)")
+            if (historicalWeatherData.isEmpty()) {
+                Text("(no data yet)")
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(notes) { n ->
+                    items(historicalWeatherData) { histWeatherData ->
 
                         Row(
                             Modifier
@@ -131,101 +233,7 @@ fun NotesApp() {
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(n.date)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ProductInfoDisplay() {
-    // Nullable means "still loading"
-    var historicalWeatherData by remember { mutableStateOf<List<Map<String, Any?>>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        try {
-            historicalWeatherData = fetchProducts() // Fetch list of product maps
-        } catch (e: Exception) {
-            error = e.message
-            historicalWeatherData = emptyList()
-        }
-    }
-
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(Color.White)
-        ) {
-            when {
-                error != null -> {
-                    Text(
-                        text = "Error: $error",
-                        color = Color.Red,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-
-                historicalWeatherData == null -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-
-                historicalWeatherData!!.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("No products found")
-                    }
-                }
-
-                else -> {
-                    Text(
-                        text = "Product List",
-                        fontSize = 22.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(12.dp)
-                    )
-
-                    // Display each product in a LazyColumn
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(historicalWeatherData!!.size) { index ->
-                            val item = historicalWeatherData!![index]
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(Color(0xFFF3F3F3))
-                                    .padding(12.dp)
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "${item["latitude"]?.toString() ?: "?"} ${item["longitude"]?.toString() ?: "?"}",
-                                        fontSize = 18.sp,
-                                        color = Color.Black
-                                    )
-                                    Text(
-                                        text = item["daily"]?.toString() ?:
-                                        "(no description)",
-                                        fontSize = 14.sp,
-                                        color = Color.DarkGray
-                                    )
-                                }
-                            }
+                            Text(histWeatherData.date)
                         }
                     }
                 }

@@ -4,18 +4,12 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
-@Entity
+@Entity(primaryKeys = ["latitude", "longitude", "date"])
 data class HistoricalWeatherData(
-    @PrimaryKey()
-    @ColumnInfo(name = "date") val date: String,
-
     @ColumnInfo(name = "latitude") val latitude: Double,
     @ColumnInfo(name = "longitude") val longitude: Double,
-    @ColumnInfo(name = "elevation") val elevation: Double,
-    @ColumnInfo(name = "utc_offset_seconds") val utcOffsetSeconds: Int,
-    @ColumnInfo(name = "timezone") val timezone: String,
-    @ColumnInfo(name = "timezone_abbreviation") val timezoneAbbreviation: String,
 
+    @ColumnInfo(name = "date") val date: String,
     @ColumnInfo(name = "temperature_2m_mean") val temperature2mMean: Double,
     @ColumnInfo(name = "temperature_2m_max") val temperature2mMax: Double,
     @ColumnInfo(name = "temperature_2m_min") val temperature2mMin: Double,

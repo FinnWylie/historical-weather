@@ -33,14 +33,13 @@ interface HistoricalWeatherDataDao {
     @Query(
 """
         SELECT date FROM HistoricalWeatherData
-        WHERE date LIKE :userDatePattern AND latitude = :userLatitude AND longitude = :userLongitude
+        WHERE latitude = :userLatitude AND longitude = :userLongitude
         ORDER BY date DESC
         LIMIT 1
         """
     )
     suspend fun getMostRecentHistoricalWeatherDataDate(
-        userDatePattern: String,
         userLatitude: Double,
         userLongitude: Double
-    ): String
+    ): String?
 }
