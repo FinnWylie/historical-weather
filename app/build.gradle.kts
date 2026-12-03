@@ -63,4 +63,7 @@ dependencies {
     // Room DB
     implementation(libs.androidx.room3.runtime)
     ksp(libs.androidx.room3.compiler)
+
+    // Compose Charts
+    implementation(libs.charts)
 }
