@@ -16,7 +16,6 @@ import com.example.assignment.ui.screens.SettingsScreen
 import com.example.assignment.ui.theme.AssignmentTheme
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -25,6 +24,8 @@ import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,21 +41,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+
+            var userCoordinates by remember {mutableStateOf(Pair(49.0, -123.0))}
+
             AssignmentTheme {
                 Scaffold(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 ) { innerPadding ->
                     BottomNavigationBar(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.padding(innerPadding),
+                        coordUpdateCb = {userCoordinates = it}
                     )
                 }
             }
         }
     }
 }
-
-
-
 
 
 
@@ -72,7 +74,9 @@ enum class Destination(
 fun AppNavHost(
     navController: NavHostController,
     startDestination: Destination,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    coordUpdatedCallback : (Pair<Double, Double>) -> Unit
+
 ) {
     NavHost(
         navController,
@@ -84,7 +88,9 @@ fun AppNavHost(
                     Destination.HISTORICAL_WEATHER -> HistoricalWeatherScreen(
                         modifier = modifier
                     )
-                    Destination.SETTINGS -> SettingsScreen()
+                    Destination.SETTINGS -> SettingsScreen(
+                        coordinatesUpdatedCallback = { coordUpdatedCallback(it) }
+                    )
                 }
             }
         }
@@ -92,7 +98,7 @@ fun AppNavHost(
 }
 
 @Composable
-fun BottomNavigationBar(modifier: Modifier = Modifier) {
+fun BottomNavigationBar(modifier: Modifier = Modifier, coordUpdateCb: (Pair<Double, Double>) -> Unit) {
     val navController = rememberNavController()
     val startDestination = Destination.HISTORICAL_WEATHER
     var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
@@ -120,6 +126,11 @@ fun BottomNavigationBar(modifier: Modifier = Modifier) {
             }
         }
     ) { contentPadding ->
-        AppNavHost(navController, startDestination, modifier = Modifier.padding(contentPadding))
+        AppNavHost(
+            navController,
+            startDestination,
+            modifier = Modifier.padding(contentPadding),
+            coordUpdatedCallback = { coordUpdateCb(it) }
+        )
     }
 }

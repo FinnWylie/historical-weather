@@ -1,5 +1,6 @@
 package com.example.assignment.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -188,7 +189,8 @@ fun HistoricalWeatherPage() {
         reload()
     }
 
-    Scaffold() { padding ->
+    Scaffold(
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -238,24 +240,29 @@ fun WeatherHero(modifier: Modifier = Modifier,
             style = TextStyle(
                 fontSize = 64.sp
             ),
-            fontFamily = nunitoFontFamily
+            fontFamily = nunitoFontFamily,
+            color = Color(3, 75, 70)
         )
         Text(text = "${thisDaysHistoricalWeatherData["cloudCoverMean"]!!.average().toInt()}% cloud cover",
-            fontFamily = nunitoFontFamily
+            fontFamily = nunitoFontFamily,
+            color = Color(3, 75, 70)
         )
         Row() {
             Text(text = "H:${thisDaysHistoricalWeatherData["temperature2mMax"]!!.average().toInt()}°",
                 style = TextStyle(
                     fontWeight = FontWeight(700),
                     fontSize = 16.sp,
-                ))
+                ),
+                color = Color(3, 75, 70))
             Text(text = " ", fontFamily = nunitoFontFamily)
             Text(text = "L:${thisDaysHistoricalWeatherData["temperature2mMin"]!!.average().toInt()}°",
                 style = TextStyle(
                     fontWeight = FontWeight(700),
                     fontSize = 16.sp,
                 ),
-                fontFamily = nunitoFontFamily)
+                fontFamily = nunitoFontFamily,
+                color = Color(3, 75, 70)
+            )
         }
 
     }
@@ -285,7 +292,7 @@ fun DataGraph(modifier: Modifier = Modifier,
             values = listOf(
                 Bars.Data(
                     value = thisDaysHistoricalWeatherData[nameOfDataToUse]!![counter],
-                    color = SolidColor(Color.Black)
+                    color = SolidColor(Color(3, 75, 70))
                 )
             )
         )
