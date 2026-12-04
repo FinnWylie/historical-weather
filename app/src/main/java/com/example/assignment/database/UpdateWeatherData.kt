@@ -30,24 +30,20 @@ fun get1YearAgoDate(): String {
     return outStr
 }
 
-suspend fun updateDatabase(db: AppDB) {
-    var mostRecentDate = db.historicalWeatherDataDao().getMostRecentHistoricalWeatherDataDate(49.0, -123.0)
+suspend fun updateDatabase(db: AppDB, userCoordinates : Pair<Double, Double>) {
+    var mostRecentDate = db.historicalWeatherDataDao().getMostRecentHistoricalWeatherDataDate(
+        userCoordinates.first,
+        userCoordinates.second
+    )
     if (mostRecentDate == null) {
         mostRecentDate = "1950-01-01"
     }
     if (mostRecentDate < get1YearAgoDate()) {
         var newData = emptyList<Map<String, Any?>>();
         try {
-//                newData = fetchApiHistoricalWeatherData(
-//                    49.0,
-//                    -123.0,
-//                    "2025-11-29",
-//                    get1YearAgoDate()
-//                )
-
             newData = fetchApiHistoricalWeatherData(
-                49.0,
-                -123.0,
+                userCoordinates.first,
+                userCoordinates.second,
                 mostRecentDate,
                 get1YearAgoDate(),
             )

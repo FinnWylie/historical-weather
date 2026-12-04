@@ -30,10 +30,14 @@ fun getMonthDay(): String {
 }
 
 
-suspend fun getTodaysData(db: AppDB): List<HistoricalWeatherData> {
+suspend fun getTodaysData(db: AppDB, userCoordinates : Pair<Double, Double>): List<HistoricalWeatherData> {
     val datePattern = "____-${getMonthDay()}"
     val data = db.historicalWeatherDataDao()
-        .getHistoricalWeatherDataByCoordinatesAndDate( datePattern, 49.0, -123.0)
+        .getHistoricalWeatherDataByCoordinatesAndDate(
+            datePattern,
+            userCoordinates.first,
+            userCoordinates.second
+        )
 
     return data
 }

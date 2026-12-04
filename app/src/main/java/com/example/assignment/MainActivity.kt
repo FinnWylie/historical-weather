@@ -29,6 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -50,7 +54,8 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
                     BottomNavigationBar(
                         modifier = Modifier.padding(innerPadding),
-                        coordUpdateCb = {userCoordinates = it}
+                        coordUpdateCb = {userCoordinates = it},
+                        userCoordinates = userCoordinates
                     )
                 }
             }
@@ -75,7 +80,8 @@ fun AppNavHost(
     navController: NavHostController,
     startDestination: Destination,
     modifier: Modifier = Modifier,
-    coordUpdatedCallback : (Pair<Double, Double>) -> Unit
+    coordUpdatedCallback : (Pair<Double, Double>) -> Unit,
+    userCoordinates : Pair<Double, Double>
 
 ) {
     NavHost(
@@ -86,10 +92,12 @@ fun AppNavHost(
             composable(destination.route) {
                 when (destination) {
                     Destination.HISTORICAL_WEATHER -> HistoricalWeatherScreen(
-                        modifier = modifier
+                        modifier = modifier,
+                        userCoordinates = userCoordinates
                     )
                     Destination.SETTINGS -> SettingsScreen(
-                        coordinatesUpdatedCallback = { coordUpdatedCallback(it) }
+                        coordinatesUpdatedCallback = { coordUpdatedCallback(it) },
+                        userCoordinates = userCoordinates
                     )
                 }
             }
@@ -98,7 +106,11 @@ fun AppNavHost(
 }
 
 @Composable
-fun BottomNavigationBar(modifier: Modifier = Modifier, coordUpdateCb: (Pair<Double, Double>) -> Unit) {
+fun BottomNavigationBar(
+    modifier: Modifier = Modifier,
+    coordUpdateCb: (Pair<Double, Double>) -> Unit,
+    userCoordinates : Pair <Double, Double>
+    ) {
     val navController = rememberNavController()
     val startDestination = Destination.HISTORICAL_WEATHER
     var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
@@ -130,7 +142,27 @@ fun BottomNavigationBar(modifier: Modifier = Modifier, coordUpdateCb: (Pair<Doub
             navController,
             startDestination,
             modifier = Modifier.padding(contentPadding),
-            coordUpdatedCallback = { coordUpdateCb(it) }
+            coordUpdatedCallback = { coordUpdateCb(it) },
+            userCoordinates = userCoordinates
         )
     }
 }
+
+val nunitoFontFamily = FontFamily(
+    Font(R.font.nunito_extralight, FontWeight.ExtraLight),
+    Font(R.font.nunito_extralightitalic, FontWeight.ExtraLight, FontStyle.Italic),
+    Font(R.font.nunito_light, FontWeight.Light),
+    Font(R.font.nunito_lightitalic, FontWeight.Light, FontStyle.Italic),
+    Font(R.font.nunito_medium, FontWeight.Medium),
+    Font(R.font.nunito_mediumitalic, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.nunito_regular, FontWeight.Normal),
+    Font(R.font.nunito_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.nunito_semibold, FontWeight.SemiBold),
+    Font(R.font.nunito_semibolditalic, FontWeight.SemiBold, FontStyle.Italic),
+    Font(R.font.nunito_bold, FontWeight.Bold),
+    Font(R.font.nunito_bolditalic, FontWeight.Bold, FontStyle.Italic),
+    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
+    Font(R.font.nunito_extrabolditalic, FontWeight.ExtraBold, FontStyle.Italic),
+    Font(R.font.nunito_black, FontWeight.Black),
+    Font(R.font.nunito_blackitalic, FontWeight.Black, FontStyle.Italic),
+)

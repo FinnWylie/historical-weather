@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,8 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.assignment.R
+import com.example.assignment.nunitoFontFamily
 import java.math.RoundingMode
 import kotlin.math.roundToInt
 
@@ -29,12 +37,13 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     coordinatesUpdatedCallback: (Pair<Double, Double>) -> Unit,
+    userCoordinates : Pair<Double, Double>
     ) {
 
     var errorMessage by remember { mutableStateOf("") }
 
-    var userLatitude by remember { mutableStateOf("49.0") }
-    var userLongitude by remember { mutableStateOf("-123.0") }
+    var userLatitude by remember { mutableStateOf(userCoordinates.first.toString()) }
+    var userLongitude by remember { mutableStateOf(userCoordinates.second.toString()) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         OutlinedTextField(
@@ -42,7 +51,7 @@ fun SettingsScreen(
             onValueChange = {
                 userLatitude = it
             },
-            label = { Text("Enter a latitude") },
+            label = { Text("Enter a latitude", fontFamily = nunitoFontFamily) },
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -51,7 +60,7 @@ fun SettingsScreen(
             onValueChange = {
                 userLongitude = it
             },
-            label = { Text("Enter a longitude") },
+            label = { Text("Enter a longitude", fontFamily = nunitoFontFamily) },
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -70,11 +79,19 @@ fun SettingsScreen(
                             "Please ensure the latitude is between -90.0 and 90.0, and the longitude is between -180.0 and 180.0."
                     }
                 },
-            ) { Text("Update Location") }
+                colors = ButtonColors(
+                    Color(3, 75, 70),
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(3, 99, 93),
+                    disabledContentColor = Color.White
+                )
+            ) { 
+                Text("Update Location", fontFamily = nunitoFontFamily)
+            }
         }
-        Text(text = errorMessage)
-        Text("The weather data has a precision of 0.1°")
-        Text("Note: It is not recommended to change to more than a couple new locations in a day due to API query limits.")
+        Text(text = errorMessage, color = Color.Red, fontFamily = nunitoFontFamily)
+        Text("The weather data has a precision of 0.1°", fontFamily = nunitoFontFamily)
+        Text("Note: It is not recommended to change to more than a couple new locations in a day due to API query limits.", fontFamily = nunitoFontFamily)
     }
 }
 

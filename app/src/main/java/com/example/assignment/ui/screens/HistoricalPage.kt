@@ -42,6 +42,7 @@ import com.example.assignment.database.convertDataToDictionary
 import com.example.assignment.database.getTodaysData
 import com.example.assignment.database.getTodaysDataDateList
 import com.example.assignment.database.updateDatabase
+import com.example.assignment.nunitoFontFamily
 import ir.ehsannarmani.compose_charts.ColumnChart
 import ir.ehsannarmani.compose_charts.models.AnimationMode
 import ir.ehsannarmani.compose_charts.models.BarProperties
@@ -56,30 +57,13 @@ import java.util.Calendar
 
 
 @Composable
-fun HistoricalWeatherScreen(modifier: Modifier = Modifier
+fun HistoricalWeatherScreen(
+    modifier: Modifier = Modifier,
+    userCoordinates : Pair<Double, Double>
 ) {
-    HistoricalWeatherPage()
+    HistoricalWeatherPage(userCoordinates = userCoordinates)
 }
 
-
-val nunitoFontFamily = FontFamily(
-    Font(R.font.nunito_extralight, FontWeight.ExtraLight),
-    Font(R.font.nunito_extralightitalic, FontWeight.ExtraLight, FontStyle.Italic),
-    Font(R.font.nunito_light, FontWeight.Light),
-    Font(R.font.nunito_lightitalic, FontWeight.Light, FontStyle.Italic),
-    Font(R.font.nunito_medium, FontWeight.Medium),
-    Font(R.font.nunito_mediumitalic, FontWeight.Medium, FontStyle.Italic),
-    Font(R.font.nunito_regular, FontWeight.Normal),
-    Font(R.font.nunito_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.nunito_semibold, FontWeight.SemiBold),
-    Font(R.font.nunito_semibolditalic, FontWeight.SemiBold, FontStyle.Italic),
-    Font(R.font.nunito_bold, FontWeight.Bold),
-    Font(R.font.nunito_bolditalic, FontWeight.Bold, FontStyle.Italic),
-    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
-    Font(R.font.nunito_extrabolditalic, FontWeight.ExtraBold, FontStyle.Italic),
-    Font(R.font.nunito_black, FontWeight.Black),
-    Font(R.font.nunito_blackitalic, FontWeight.Black, FontStyle.Italic),
-)
 
 
 fun getDayMonthAsWords() : String {
@@ -159,7 +143,7 @@ fun getUserLongitude() {}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoricalWeatherPage() {
+fun HistoricalWeatherPage(userCoordinates: Pair<Double, Double>) {
     val scrollState = rememberScrollState()
 
     val context = LocalContext.current
@@ -175,11 +159,11 @@ fun HistoricalWeatherPage() {
 
     suspend fun reload() {
         try {
-            updateDatabase(db)
+            updateDatabase(db, userCoordinates)
         } catch (e: Exception) {
             error = e.message
         }
-        val data = getTodaysData(db)
+        val data = getTodaysData(db, userCoordinates)
         withContext(Dispatchers.Main) { thisDaysHistoricalWeatherDataDates = getTodaysDataDateList(data) }
         withContext(Dispatchers.Main) { thisDaysHistoricalWeatherData = convertDataToDictionary(data) }
     }
