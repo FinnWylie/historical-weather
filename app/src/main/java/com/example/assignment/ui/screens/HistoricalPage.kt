@@ -150,13 +150,7 @@ fun HistoricalWeatherPage() {
         reload()
     }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("My DB App") }
-            )
-        }
-    ) { padding ->
+    Scaffold() { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -166,18 +160,25 @@ fun HistoricalWeatherPage() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (thisDaysHistoricalWeatherData.isEmpty()) {
-                Text("(no data yet)")
+                Text("Still predicting the weather...")
             } else {
+                Text(text = "Based on all ${getDayMonthAsWords()}s from ${thisDaysHistoricalWeatherData.first().date.take(4)} to ${thisDaysHistoricalWeatherData.last().date.take(4)} this is the predicted weather:")
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(text = "")
+                }
+
+
 
                 PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
                 Spacer(Modifier.height(16.dp))
-                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                TemperatureMeanGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
                 Spacer(Modifier.height(16.dp))
-                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                CloudCoverMeanGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
                 Spacer(Modifier.height(16.dp))
-                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
-                Spacer(Modifier.height(16.dp))
-                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                ShortWaveRadGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -213,7 +214,7 @@ fun PrecipitationSumGraph(modifier: Modifier = Modifier, thisDaysHistoricalWeath
 
     val averagePrecipitation = (totalPrecipitationSum.div(dataRangeLabels.last().toInt() - dataRangeLabels.first().toInt()))
 
-    Text(text = "Total precipitation on ${getDayMonthAsWords()} in mm.")
+    Text(text = "Total precipitation on ${getDayMonthAsWords()} in mm")
     ColumnChart(
         modifier = Modifier.heightIn(0.dp, 150.dp),
         data = dataBars,
@@ -222,8 +223,197 @@ fun PrecipitationSumGraph(modifier: Modifier = Modifier, thisDaysHistoricalWeath
             thickness = 3.dp
         ),
         indicatorProperties = HorizontalIndicatorProperties(
-            count = IndicatorCount.CountBased(4),
+            count = IndicatorCount.CountBased(5),
             contentBuilder = {x: Double -> x.toInt().toString() + " mm"}
+        ),
+        labelProperties = LabelProperties(
+            enabled = true,
+            labels = dataRangeLabels),
+        gridProperties = GridProperties(
+            yAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 2
+            ),
+            xAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 5
+            )
+        ),
+        labelHelperProperties = LabelHelperProperties(enabled = false),
+        popupProperties = PopupProperties(enabled = false),
+        animationMode = AnimationMode.None
+    )
+
+//    Text(text = "The average precipitation on all ${getDayMonthAsWords()}s from ${dataRangeLabels.first()} to ${dataRangeLabels.last()} is ${averagePrecipitation} mm.")
+}
+
+
+@Composable
+fun TemperatureMeanGraph(modifier: Modifier = Modifier, thisDaysHistoricalWeatherData : List<HistoricalWeatherData>) {
+    val dataBars = mutableListOf<Bars>()
+    val dataRangeLabels = listOf(
+        thisDaysHistoricalWeatherData.first().date.take(4),
+        thisDaysHistoricalWeatherData.last().date.take(4)
+    )
+
+    var temperatureMeanSum = 0.0
+    var minValue = 0.0
+
+    var counter = 0
+    while (counter < thisDaysHistoricalWeatherData.size) {
+        val dayBarChartData = Bars (
+            label = thisDaysHistoricalWeatherData[counter].date,
+            values = listOf(
+                Bars.Data(
+                    value = thisDaysHistoricalWeatherData[counter].temperature2mMean,
+                    color = SolidColor(Color.Blue)
+                )
+            )
+        )
+        dataBars.add(dayBarChartData)
+        temperatureMeanSum += thisDaysHistoricalWeatherData[counter].temperature2mMean
+
+        if (thisDaysHistoricalWeatherData[counter].temperature2mMean < minValue) {
+            minValue = thisDaysHistoricalWeatherData[counter].temperature2mMean
+        }
+
+        counter++
+    }
+
+    val averageTemperatureMean = (temperatureMeanSum.div(dataRangeLabels.last().toInt() - dataRangeLabels.first().toInt()))
+
+    Text(text = "Mean temperature on ${getDayMonthAsWords()} in °C")
+    ColumnChart(
+        modifier = Modifier.heightIn(0.dp, 150.dp),
+        data = dataBars,
+        barProperties = BarProperties(
+            spacing = 0.dp,
+            thickness = 3.dp
+        ),
+        indicatorProperties = HorizontalIndicatorProperties(
+            count = IndicatorCount.CountBased(5),
+            contentBuilder = {x: Double -> x.toInt().toString() + " °C"}
+        ),
+        labelProperties = LabelProperties(
+            enabled = true,
+            labels = dataRangeLabels),
+        gridProperties = GridProperties(
+            yAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 2
+            ),
+            xAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 5
+            )
+        ),
+        labelHelperProperties = LabelHelperProperties(enabled = false),
+        popupProperties = PopupProperties(enabled = false),
+        animationMode = AnimationMode.None,
+        minValue = minValue
+    )
+
+//    Text(text = "The average precipitation on all ${getDayMonthAsWords()}s from ${dataRangeLabels.first()} to ${dataRangeLabels.last()} is ${averagePrecipitation} mm.")
+}
+
+
+@Composable
+fun CloudCoverMeanGraph(modifier: Modifier = Modifier, thisDaysHistoricalWeatherData : List<HistoricalWeatherData>) {
+    val dataBars = mutableListOf<Bars>()
+    val dataRangeLabels = listOf(
+        thisDaysHistoricalWeatherData.first().date.take(4),
+        thisDaysHistoricalWeatherData.last().date.take(4)
+    )
+
+    var cloudCoverMeanSum = 0.0
+
+    var counter = 0
+    while (counter < thisDaysHistoricalWeatherData.size) {
+        val dayBarChartData = Bars (
+            label = thisDaysHistoricalWeatherData[counter].date,
+            values = listOf(
+                Bars.Data(
+                    value = thisDaysHistoricalWeatherData[counter].cloudCoverMean.toDouble(),
+                    color = SolidColor(Color.Blue)
+                )
+            )
+        )
+        dataBars.add(dayBarChartData)
+        cloudCoverMeanSum += thisDaysHistoricalWeatherData[counter].cloudCoverMean
+
+        counter++
+    }
+
+    val averageCloudCoverMean = (cloudCoverMeanSum.div(dataRangeLabels.last().toInt() - dataRangeLabels.first().toInt()))
+
+    Text(text = "Average cloud cover on ${getDayMonthAsWords()} in %")
+    ColumnChart(
+        modifier = Modifier.heightIn(0.dp, 150.dp),
+        data = dataBars,
+        barProperties = BarProperties(
+            spacing = 0.dp,
+            thickness = 3.dp
+        ),
+        indicatorProperties = HorizontalIndicatorProperties(
+            count = IndicatorCount.CountBased(5),
+            contentBuilder = {x: Double -> x.toInt().toString() + " %"}
+        ),
+        labelProperties = LabelProperties(
+            enabled = true,
+            labels = dataRangeLabels),
+        gridProperties = GridProperties(
+            yAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 2
+            ),
+            xAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 5
+            )
+        ),
+        labelHelperProperties = LabelHelperProperties(enabled = false),
+        popupProperties = PopupProperties(enabled = false),
+        animationMode = AnimationMode.None,
+    )
+
+//    Text(text = "The average precipitation on all ${getDayMonthAsWords()}s from ${dataRangeLabels.first()} to ${dataRangeLabels.last()} is ${averagePrecipitation} mm.")
+}
+
+
+@Composable
+fun ShortWaveRadGraph(modifier: Modifier = Modifier, thisDaysHistoricalWeatherData : List<HistoricalWeatherData>) {
+    val dataBars = mutableListOf<Bars>()
+    val dataRangeLabels = listOf(
+        thisDaysHistoricalWeatherData.first().date.take(4),
+        thisDaysHistoricalWeatherData.last().date.take(4)
+    )
+
+    var counter = 0
+    while (counter < thisDaysHistoricalWeatherData.size) {
+        val dayBarChartData = Bars (
+            label = thisDaysHistoricalWeatherData[counter].date,
+            values = listOf(
+                Bars.Data(
+                    value = thisDaysHistoricalWeatherData[counter].shortwaveRadiationSum,
+                    color = SolidColor(Color.Blue)
+                )
+            )
+        )
+        dataBars.add(dayBarChartData)
+        counter++
+    }
+
+    Text(text = "Total solar radiation on ${getDayMonthAsWords()} in MJ/m²")
+    ColumnChart(
+        modifier = Modifier.heightIn(0.dp, 150.dp),
+        data = dataBars,
+        barProperties = BarProperties(
+            spacing = 0.dp,
+            thickness = 3.dp
+        ),
+        indicatorProperties = HorizontalIndicatorProperties(
+            count = IndicatorCount.CountBased(5),
+            contentBuilder = {x: Double -> x.toInt().toString() + " MJ/m²"}
         ),
         labelProperties = LabelProperties(
             enabled = true,
