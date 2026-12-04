@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.scrollableArea
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,25 +35,65 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import com.example.assignment.database.DatabaseProvider
 import com.example.assignment.database.HistoricalWeatherData
 import com.example.assignment.database.getTodaysData
 import com.example.assignment.database.updateDatabase
-import com.github.tehras.charts.bar.BarChart
-import com.github.tehras.charts.bar.BarChartData
-import com.github.tehras.charts.bar.renderer.bar.SimpleBarDrawer
-import com.github.tehras.charts.bar.renderer.label.SimpleValueDrawer
-import com.github.tehras.charts.line.renderer.xaxis.SimpleXAxisDrawer
-import com.github.tehras.charts.line.renderer.yaxis.SimpleYAxisDrawer
-import com.github.tehras.charts.piechart.animation.simpleChartAnimation
+import ir.ehsannarmani.compose_charts.ColumnChart
+import ir.ehsannarmani.compose_charts.models.AnimationMode
+import ir.ehsannarmani.compose_charts.models.BarProperties
+import ir.ehsannarmani.compose_charts.models.Bars
+import ir.ehsannarmani.compose_charts.models.GridProperties
+import ir.ehsannarmani.compose_charts.models.HorizontalIndicatorProperties
+import ir.ehsannarmani.compose_charts.models.IndicatorCount
+import ir.ehsannarmani.compose_charts.models.IndicatorProperties
+import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
+import ir.ehsannarmani.compose_charts.models.LabelProperties
+import ir.ehsannarmani.compose_charts.models.PopupProperties
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 
 @Composable
 fun HistoricalWeatherScreen(modifier: Modifier = Modifier
 ) {
     HistoricalWeatherPage()
+}
+
+
+fun getDayMonthAsWords() : String {
+    // Get current date
+    val c = Calendar.getInstance()
+
+    val day = c.get(Calendar.DAY_OF_MONTH)
+    val month = c.get(Calendar.MONTH) + 1 // months are zero indexed
+
+    var outStr = ""
+    outStr += when (month) {
+        1 -> "Jan"
+        2 -> "Feb"
+        3 -> "Mar"
+        4 -> "Apr"
+        5 -> "May"
+        6 -> "Jun"
+        7 -> "Jul"
+        8 -> "Aug"
+        9 -> "Sep"
+        10 -> "Oct"
+        11 -> "Nov"
+        12 -> "Dec"
+        else -> {""}
+    }
+    outStr += " "
+    outStr += when (day) {
+        1 -> "1st"
+        2 -> "2nd"
+        3 -> "3rd"
+        else -> "${day}th"
+    }
+    return outStr
 }
 
 
@@ -63,10 +107,30 @@ fun getUserLongitude() {}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoricalWeatherPage() {
+    val scrollState = rememberScrollState()
+
+
+    val historicalWeatherDataUnits = mapOf<String, String>(
+        Pair("time", "iso8601"),
+        Pair("time", "iso8601"),
+        Pair("temperature_2m_mean", "°C"),
+        Pair("temperature_2m_max", "°C"),
+        Pair("temperature_2m_min", "°C"),
+        Pair("precipitation_sum", "mm"),
+        Pair("rain_sum", "mm"),
+        Pair("snowfall_sum", "cm"),
+        Pair("precipitation_hours", "h"),
+        Pair("wind_direction_10m_dominant", "°"),
+        Pair("shortwave_radiation_sum", "MJ/m²"),
+        Pair("wind_speed_10m_mean", "km/h"),
+        Pair("cloud_cover_mean", "%")
+    )
+
     val context = LocalContext.current
     val db = remember { DatabaseProvider.provideDB(context) }
 
     var thisDaysHistoricalWeatherData by remember { mutableStateOf<List<HistoricalWeatherData>>(emptyList()) }
+
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -97,82 +161,87 @@ fun HistoricalWeatherPage() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(16.dp)
+                .verticalScroll(state = scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = {
-                    // Scope ties coroutine to composable. Launch starts coroutine.
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            updateDatabase(db)
-                        } catch (e: Exception) {
-                            error = e.message
-                        }
-                    }
-                }) { Text("Update Data") }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
             if (thisDaysHistoricalWeatherData.isEmpty()) {
                 Text("(no data yet)")
             } else {
 
-                val precipitationSumData = mutableListOf<BarChartData.Bar>()
-
-                var counter = 0
-                while (counter < thisDaysHistoricalWeatherData.size) {
-                    val dayBarChartData : BarChartData.Bar = BarChartData.Bar(
-                        label = "",
-                        value = thisDaysHistoricalWeatherData.get(counter).precipitationSum.toFloat(),
-                        color = Color.Blue
-                    )
-                    precipitationSumData.add(dayBarChartData)
-                    counter++
-                }
-
-                BarChart(
-                    barChartData = BarChartData(precipitationSumData.toList()),
-                )
+                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                Spacer(Modifier.height(16.dp))
+                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                Spacer(Modifier.height(16.dp))
+                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                Spacer(Modifier.height(16.dp))
+                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                Spacer(Modifier.height(16.dp))
+                PrecipitationSumGraph(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
 }
 
 
-
 @Composable
-fun LoadingScreen(modifier: Modifier = Modifier) {
-    Image(
-        modifier = modifier.size(200.dp),
-        painter = painterResource(R.drawable.loading_img),
-        contentDescription = stringResource(R.string.loading)
+fun PrecipitationSumGraph(modifier: Modifier = Modifier, thisDaysHistoricalWeatherData : List<HistoricalWeatherData>) {
+    val dataBars = mutableListOf<Bars>()
+    val dataRangeLabels = listOf(
+        thisDaysHistoricalWeatherData.first().date.take(4),
+        thisDaysHistoricalWeatherData.last().date.take(4)
     )
-}
 
+    var totalPrecipitationSum = 0.0
 
-@Composable
-fun ErrorScreen(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_connection_error), contentDescription = ""
+    var counter = 0
+    while (counter < thisDaysHistoricalWeatherData.size) {
+        val dayBarChartData = Bars (
+            label = thisDaysHistoricalWeatherData[counter].date,
+            values = listOf(
+                Bars.Data(
+                    value = thisDaysHistoricalWeatherData[counter].precipitationSum,
+                    color = SolidColor(Color.Blue)
+                )
+            )
         )
-        Text(text = stringResource(R.string.loading_failed), modifier = Modifier.padding(16.dp))
+        dataBars.add(dayBarChartData)
+        totalPrecipitationSum += thisDaysHistoricalWeatherData[counter].precipitationSum
+        counter++
     }
-}
 
+    val averagePrecipitation = (totalPrecipitationSum.div(dataRangeLabels.last().toInt() - dataRangeLabels.first().toInt()))
 
-@Composable
-fun ResultScreen(data: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(data)
-    }
+    Text(text = "Total precipitation on ${getDayMonthAsWords()} in mm.")
+    ColumnChart(
+        modifier = Modifier.heightIn(0.dp, 150.dp),
+        data = dataBars,
+        barProperties = BarProperties(
+            spacing = 0.dp,
+            thickness = 3.dp
+        ),
+        indicatorProperties = HorizontalIndicatorProperties(
+            count = IndicatorCount.CountBased(4),
+            contentBuilder = {x: Double -> x.toInt().toString() + " mm"}
+        ),
+        labelProperties = LabelProperties(
+            enabled = true,
+            labels = dataRangeLabels),
+        gridProperties = GridProperties(
+            yAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 2
+            ),
+            xAxisProperties = GridProperties.AxisProperties(
+                color = SolidColor(Color.Gray),
+                lineCount = 5
+            )
+        ),
+        labelHelperProperties = LabelHelperProperties(enabled = false),
+        popupProperties = PopupProperties(enabled = false),
+        animationMode = AnimationMode.None
+    )
+
+//    Text(text = "The average precipitation on all ${getDayMonthAsWords()}s from ${dataRangeLabels.first()} to ${dataRangeLabels.last()} is ${averagePrecipitation} mm.")
 }

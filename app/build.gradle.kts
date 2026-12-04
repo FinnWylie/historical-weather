@@ -65,5 +65,5 @@ dependencies {
     ksp(libs.androidx.room3.compiler)
 
     // Compose Charts
-    implementation(libs.charts)
+    implementation (libs.compose.charts)
 }
