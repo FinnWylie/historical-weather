@@ -64,8 +64,6 @@ fun HistoricalWeatherScreen(
     HistoricalWeatherPage(userCoordinates = userCoordinates)
 }
 
-
-
 fun getDayMonthAsWords() : String {
     // Get current date
     val c = Calendar.getInstance()
@@ -117,6 +115,7 @@ fun getHistoricalWeatherDataUnitOfData(dataType : String) : String {
     }
 }
 
+
 fun getHistoricalWeatherDataDescriptionsOfData(dataType: String): String {
     return when (dataType) {
         "temperature2mMean" -> "Mean temperature"
@@ -133,12 +132,6 @@ fun getHistoricalWeatherDataDescriptionsOfData(dataType: String): String {
         else -> "unknown datatype"
     }
 }
-
-fun getUserLatitude() {
-
-}
-
-fun getUserLongitude() {}
 
 
 @OptIn(ExperimentalMaterial3Api::class)

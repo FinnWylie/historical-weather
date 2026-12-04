@@ -6,7 +6,7 @@ import com.example.assignment.ui.screens.validLongitude
 import junit.framework.TestCase.assertEquals
 import org.junit.Test
 
-class ScoreRulesTest {
+class CoordinateValidityTest {
 
     // Latitude Verification -----------------------------------------------------------------------
     @Test
@@ -248,7 +248,5 @@ class ScoreRulesTest {
         val result = parseCoordinate("   30.0   ")
         assertEquals(   30.0   , result)
     }
-
-
 
 }
