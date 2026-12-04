@@ -97,7 +97,7 @@ fun SettingsScreen(
 
 
 fun parseCoordinate(number : String) : Double {
-    return number.toDouble().toBigDecimal().setScale(1, RoundingMode.UP).toDouble()
+    return number.toDouble().toBigDecimal().setScale(1, RoundingMode.HALF_UP).toDouble()
 }
 
 
