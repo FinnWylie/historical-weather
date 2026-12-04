@@ -64,7 +64,7 @@ enum class Destination(
     val icon: ImageVector,
     val contentDescription: String
 ) {
-    HISTORICAL_WEATHER("historical", "Historical", Icons.Default.History, "Historical Weather"),
+    HISTORICAL_WEATHER("historical", "Weather", Icons.Default.History, "Historical Weather"),
     SETTINGS("settings", "Settings", Icons.Default.Settings, "Settings")
 }
 

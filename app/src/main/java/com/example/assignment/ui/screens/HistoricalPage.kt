@@ -1,6 +1,7 @@
 package com.example.assignment.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.example.assignment.R
 import com.example.assignment.database.DatabaseProvider
 import com.example.assignment.database.HistoricalWeatherData
 import com.example.assignment.database.convertDataToDictionary
@@ -50,6 +59,26 @@ fun HistoricalWeatherScreen(modifier: Modifier = Modifier
 ) {
     HistoricalWeatherPage()
 }
+
+
+val nunitoFontFamily = FontFamily(
+    Font(R.font.nunito_extralight, FontWeight.ExtraLight),
+    Font(R.font.nunito_extralightitalic, FontWeight.ExtraLight, FontStyle.Italic),
+    Font(R.font.nunito_light, FontWeight.Light),
+    Font(R.font.nunito_lightitalic, FontWeight.Light, FontStyle.Italic),
+    Font(R.font.nunito_medium, FontWeight.Medium),
+    Font(R.font.nunito_mediumitalic, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.nunito_regular, FontWeight.Normal),
+    Font(R.font.nunito_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.nunito_semibold, FontWeight.SemiBold),
+    Font(R.font.nunito_semibolditalic, FontWeight.SemiBold, FontStyle.Italic),
+    Font(R.font.nunito_bold, FontWeight.Bold),
+    Font(R.font.nunito_bolditalic, FontWeight.Bold, FontStyle.Italic),
+    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
+    Font(R.font.nunito_extrabolditalic, FontWeight.ExtraBold, FontStyle.Italic),
+    Font(R.font.nunito_black, FontWeight.Black),
+    Font(R.font.nunito_blackitalic, FontWeight.Black, FontStyle.Italic),
+)
 
 
 fun getDayMonthAsWords() : String {
@@ -169,21 +198,22 @@ fun HistoricalWeatherPage() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (thisDaysHistoricalWeatherData.isEmpty()) {
-                Text("Time travelling to collect data...")
+                Text("Time travelling to collect data...", fontFamily = nunitoFontFamily)
             } else {
-                Text(text = "Based on all ${getDayMonthAsWords()}s from ${
-                    thisDaysHistoricalWeatherData["date"]?.first().toString().take(4)
+
+                Text(text = "Based on the weather of all past ${getDayMonthAsWords()}s from ${
+                    thisDaysHistoricalWeatherDataDates.first().take(4)
                 } to ${
-                    thisDaysHistoricalWeatherData["date"]?.last().toString().take(4)
-                } this is the predicted weather:")
+                    thisDaysHistoricalWeatherDataDates.last().take(4)
+                } the predicted weather for today is:",
+                    fontFamily = nunitoFontFamily,
+                    textAlign = TextAlign.Center,
+                    fontSize = 14.sp
+                )
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = "")
-                }
-
-
+                Spacer(Modifier.height(16.dp))
+                WeatherHero(thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData)
+                Spacer(Modifier.height(32.dp))
 
                 for (dataName in thisDaysHistoricalWeatherData.keys) {
                     DataGraph(
@@ -191,10 +221,43 @@ fun HistoricalWeatherPage() {
                         thisDaysHistoricalWeatherData = thisDaysHistoricalWeatherData,
                         thisDaysHistoricalWeatherDataDates = thisDaysHistoricalWeatherDataDates
                     )
-                    Spacer(Modifier.height(16.dp))
                 }
+                Spacer(Modifier.height(64.dp))
             }
         }
+    }
+}
+
+
+@Composable
+fun WeatherHero(modifier: Modifier = Modifier,
+                thisDaysHistoricalWeatherData : Map<String, List<Double>>
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = "${thisDaysHistoricalWeatherData["temperature2mMean"]!!.average().toInt()}°",
+            style = TextStyle(
+                fontSize = 64.sp
+            ),
+            fontFamily = nunitoFontFamily
+        )
+        Text(text = "${thisDaysHistoricalWeatherData["cloudCoverMean"]!!.average().toInt()}% cloud cover",
+            fontFamily = nunitoFontFamily
+        )
+        Row() {
+            Text(text = "H:${thisDaysHistoricalWeatherData["temperature2mMax"]!!.average().toInt()}°",
+                style = TextStyle(
+                    fontWeight = FontWeight(700),
+                    fontSize = 16.sp,
+                ))
+            Text(text = " ", fontFamily = nunitoFontFamily)
+            Text(text = "L:${thisDaysHistoricalWeatherData["temperature2mMin"]!!.average().toInt()}°",
+                style = TextStyle(
+                    fontWeight = FontWeight(700),
+                    fontSize = 16.sp,
+                ),
+                fontFamily = nunitoFontFamily)
+        }
+
     }
 }
 
@@ -203,7 +266,8 @@ fun HistoricalWeatherPage() {
 fun DataGraph(modifier: Modifier = Modifier,
               nameOfDataToUse : String,
               thisDaysHistoricalWeatherData : Map<String, List<Double>>,
-              thisDaysHistoricalWeatherDataDates : List<String>) {
+              thisDaysHistoricalWeatherDataDates : List<String>
+) {
 
     val dataBars = mutableListOf<Bars>()
     val dataRangeLabels = listOf(
@@ -212,6 +276,7 @@ fun DataGraph(modifier: Modifier = Modifier,
     )
 
     var minDataValue = 0.0
+    var totalDataSum = 0.0
 
     var counter = 0
     while (counter < thisDaysHistoricalWeatherDataDates.size) {
@@ -226,11 +291,17 @@ fun DataGraph(modifier: Modifier = Modifier,
         )
         dataBars.add(dayBarChartData)
 
+        totalDataSum += thisDaysHistoricalWeatherData[nameOfDataToUse]!![counter]
+
         if ((thisDaysHistoricalWeatherData[nameOfDataToUse]!![counter]) < minDataValue) {
             minDataValue = thisDaysHistoricalWeatherData[nameOfDataToUse]!![counter]
         }
 
         counter++
+    }
+
+    if (nameOfDataToUse == "snowfallSum" && totalDataSum == 0.0) {
+        return
     }
 
     Text(
@@ -240,7 +311,8 @@ fun DataGraph(modifier: Modifier = Modifier,
             getDayMonthAsWords()
         } in ${
             getHistoricalWeatherDataUnitOfData(nameOfDataToUse)
-        }"
+        }",
+        fontFamily = nunitoFontFamily
     )
     ColumnChart(
         modifier = Modifier.heightIn(0.dp, 150.dp),
@@ -251,11 +323,15 @@ fun DataGraph(modifier: Modifier = Modifier,
         ),
         indicatorProperties = HorizontalIndicatorProperties(
             count = IndicatorCount.CountBased(5),
-            contentBuilder = {x: Double -> x.toInt().toString() + " ${getHistoricalWeatherDataUnitOfData(nameOfDataToUse)}"}
+            contentBuilder = {x: Double -> x.toInt().toString() + " ${getHistoricalWeatherDataUnitOfData(nameOfDataToUse)}"},
+            textStyle = TextStyle(fontFamily = nunitoFontFamily)
         ),
         labelProperties = LabelProperties(
             enabled = true,
-            labels = dataRangeLabels),
+            labels = dataRangeLabels,
+            textStyle = TextStyle(
+                fontFamily = nunitoFontFamily
+            )),
         gridProperties = GridProperties(
             yAxisProperties = GridProperties.AxisProperties(
                 color = SolidColor(Color.Gray),
@@ -271,4 +347,5 @@ fun DataGraph(modifier: Modifier = Modifier,
         animationMode = AnimationMode.None,
         minValue = minDataValue
     )
+    Spacer(Modifier.height(32.dp))
 }
